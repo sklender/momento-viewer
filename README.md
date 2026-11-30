@@ -1,6 +1,6 @@
 # Momento Viewer
 
-A free, local, single-file HTML viewer for the iPhone Momento journal exports. Read your journal in a browser — no install, no account, nothing uploaded.
+A free, local, single-file HTML viewer for exports from Momento, the journaling app for iPhone. Read your journal in a browser — no install, no account, nothing uploaded.
 
 ## Why I built this
 
