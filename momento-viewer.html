@@ -1588,20 +1588,29 @@
     function finalizeEntry(raw) {
       var e = {
         id: "", timeLabel: raw.timeLabel, minutes: raw.minutes,
-        paragraphs: [], bullets: [], media: [], withList: [], atList: [], tags: []
+        paragraphs: [], bullets: [], media: [], withList: [], atList: [], tags: [],
+        blocks: []
       };
       var para = [];
+      var prevBullet = false;
       function flushPara() {
-        if (para.length) { e.paragraphs.push(para.join(" ")); para = []; }
+        if (para.length) { var t = para.join(" "); e.paragraphs.push(t); e.blocks.push({ k: "p", text: t }); para = []; }
       }
       raw.bodyLines.forEach(function (line) {
         var t = line.replace(/\s+$/, "");
         var m;
+        var wasBullet = prevBullet; prevBullet = false;
         if ((m = /^Media:\s*(\S+)\s*$/.exec(t))) { flushPara(); e.media.push(m[1]); }
         else if ((m = /^With:\s*(.+)$/.exec(t))) { flushPara(); splitList(m[1]).forEach(function (x) { e.withList.push(x); }); }
         else if ((m = /^At:\s*(.+)$/.exec(t))) { flushPara(); e.atList.push(parsePlace(m[1])); }
         else if ((m = /^Tags:\s*(.+)$/.exec(t))) { flushPara(); splitList(m[1]).forEach(function (x) { e.tags.push(x); }); }
-        else if (/^- /.test(t)) { flushPara(); e.bullets.push(t.slice(2)); }
+        else if (/^- /.test(t)) {
+          flushPara();
+          if (wasBullet) { e.blocks[e.blocks.length - 1].items.push(t.slice(2)); }
+          else { e.blocks.push({ k: "ul", items: [t.slice(2)] }); }
+          e.bullets.push(t.slice(2));
+          prevBullet = true;
+        }
         else if (t.trim() === "") { flushPara(); }
         else { para.push(t.trim()); }
       });
@@ -2324,20 +2333,21 @@
       wrap.appendChild(el("div", "entry-time", e.timeLabel));
       var body = el("div", "entry-body");
 
-      e.paragraphs.forEach(function (p) {
-        var par = el("p");
-        appendHighlighted(par, p, highlightTerms);
-        body.appendChild(par);
+      e.blocks.forEach(function (blk) {
+        if (blk.k === "ul") {
+          var ul = el("ul");
+          blk.items.forEach(function (b) {
+            var li = el("li");
+            appendHighlighted(li, b, highlightTerms);
+            ul.appendChild(li);
+          });
+          body.appendChild(ul);
+        } else {
+          var par = el("p");
+          appendHighlighted(par, blk.text, highlightTerms);
+          body.appendChild(par);
+        }
       });
-      if (e.bullets.length) {
-        var ul = el("ul");
-        e.bullets.forEach(function (b) {
-          var li = el("li");
-          appendHighlighted(li, b, highlightTerms);
-          ul.appendChild(li);
-        });
-        body.appendChild(ul);
-      }
       e.media.forEach(function (name) {
         if (lookupFile(name)) {
           var fig = el("figure", "entry-photo");
@@ -4596,12 +4606,15 @@
         day.entries.forEach(function (e) {
           var pe = el("div", "p-entry");
           pe.appendChild(el("div", "p-time", e.timeLabel));
-          e.paragraphs.forEach(function (p) { pe.appendChild(el("p", null, p)); });
-          if (e.bullets.length) {
-            var ul = el("ul");
-            e.bullets.forEach(function (b) { ul.appendChild(el("li", null, b)); });
-            pe.appendChild(ul);
-          }
+          e.blocks.forEach(function (blk) {
+            if (blk.k === "ul") {
+              var ul = el("ul");
+              blk.items.forEach(function (b) { ul.appendChild(el("li", null, b)); });
+              pe.appendChild(ul);
+            } else {
+              pe.appendChild(el("p", null, blk.text));
+            }
+          });
           e.media.forEach(function (name) {
             if (lookupFile(name)) {
               var img = el("img");
