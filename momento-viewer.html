@@ -163,6 +163,81 @@
         --glow-fade: rgba(47, 191, 143, 0.09);
         --shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
       }
+      /* Gold theme: always light, warm cream + gold accent,
+         applied via data-theme="gold" on <html>. Colors match
+         the Habit Tracker / Money Tracker dashboard's Gold theme.
+         Variables whose value matches the base theme (--mark,
+         --mark-ink) are not repeated here. */
+      :root[data-theme="gold"] {
+        color-scheme: light;
+        --bg: #faf7f0;
+        --panel: #ffffff;
+        --panel-2: #f3ecdc;
+        --ink: #2b2118;
+        --ink-2: #5a4a38;
+        --muted: #6f5f49;
+        --line: #e2d5ba;
+        --line-soft: #efe6d0;
+        --accent: #b45309;
+        --accent-ink: #ffffff;
+        --accent-soft: #f6e8cf;
+        --gold: #b45309;
+        --photo: #256fc4;
+        --danger: #a33327;
+        --glow: rgba(180, 83, 9, 0.13);
+        --glow-fade: rgba(180, 83, 9, 0.05);
+        --shadow: 0 10px 34px rgba(90, 60, 10, 0.16);
+      }
+      /* Graphite theme: always dark, slate gray + steel accent,
+         applied via data-theme="graphite" on <html>. Colors match
+         the Habit Tracker / Money Tracker dashboard's Graphite theme.
+         Variables whose value matches the base theme (--mark,
+         --mark-ink) are not repeated here. */
+      :root[data-theme="graphite"] {
+        color-scheme: dark;
+        --bg: #101216;
+        --panel: #1a1d23;
+        --panel-2: #23262e;
+        --ink: #eceef2;
+        --ink-2: #c9ced6;
+        --muted: #a7adb8;
+        --line: #353a44;
+        --line-soft: #2a2e37;
+        --accent: #93a7c4;
+        --accent-ink: #101216;
+        --accent-soft: #2b3648;
+        --gold: #d9a441;
+        --photo: #82c2ff;
+        --danger: #f09685;
+        --glow: rgba(147, 167, 196, 0.26);
+        --glow-fade: rgba(147, 167, 196, 0.09);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+      }
+      /* Plum theme: always dark, deep purple + violet accent,
+         applied via data-theme="plum" on <html>. Colors match
+         the Habit Tracker / Money Tracker dashboard's Plum theme.
+         Variables whose value matches the base theme (--mark,
+         --mark-ink) are not repeated here. */
+      :root[data-theme="plum"] {
+        color-scheme: dark;
+        --bg: #140e1d;
+        --panel: #201631;
+        --panel-2: #291d3f;
+        --ink: #f0e9f8;
+        --ink-2: #d5c8e8;
+        --muted: #bda9d6;
+        --line: #42305e;
+        --line-soft: #35264c;
+        --accent: #a678e8;
+        --accent-ink: #150f1c;
+        --accent-soft: #33244d;
+        --gold: #f0a93e;
+        --photo: #82c2ff;
+        --danger: #f09685;
+        --glow: rgba(166, 120, 232, 0.26);
+        --glow-fade: rgba(166, 120, 232, 0.09);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+      }
       * { box-sizing: border-box; }
       html, body { height: 100%; }
       body {
@@ -349,29 +424,36 @@
       .brand-btn:hover { background: var(--panel-2); }
       .brand-btn img { height: 28px; width: auto; display: block; }
 
-      /* Theme toggle: three dots at the right end of the topbar */
-      .theme-dots { display: inline-flex; align-items: center; gap: 0.45rem; margin-left: 0.25rem; flex: none; }
-      .theme-dot {
-        width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%;
-        border: 2px solid var(--line); cursor: pointer; flex: none;
+      /* Theme picker: one circle in the topbar, dropdown of the
+         themes — the Habit Tracker / Money Tracker pattern. */
+      .theme-menu { position: relative; flex: none; }
+      .theme-current {
+        width: 30px; height: 30px; min-height: 30px; border-radius: 50%;
+        border: 2px solid var(--line); cursor: pointer; padding: 0;
+        box-shadow: inset 0 0 0 2px var(--panel);
       }
-      .theme-dot[data-set-theme="blue"] { background: #2f66c4; }
-      .theme-dot[data-set-theme="red"] { background: #c0273d; }
-      .theme-dot[data-set-theme="emerald"] { background: #1f9d74; }
-      .theme-dot:hover { border-color: var(--muted); }
-      /* The selected theme's dot gets the same light treatment
-         as the selected Stats tab: a single 1px line in the
-         highlight (accent) color. A 1px gap of the topbar
-         background sits between the circle and that line, so
-         the line never bleeds into the circle's own color
-         (e.g. red on red). Inside to out: circle color,
-         1px gap (panel background), 1px accent ring. The
-         border goes transparent so the circle color fills
-         to the edge with no extra inner ring. */
-      .theme-dot.active {
-        border-color: transparent;
-        box-shadow: 0 0 0 1px var(--panel), 0 0 0 2px var(--accent);
+      .theme-current:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
+      .theme-pop {
+        position: absolute; top: calc(100% + 8px); right: -13px; z-index: 60;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 6px 13px 6px 6px; min-width: 184px;
+        display: grid; gap: 2px;
       }
+      .theme-pop[hidden] { display: none; }
+      .theme-opt {
+        display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+        background: none; border: none; border-radius: 8px; padding: 7px 0 7px 9px;
+        cursor: pointer; color: var(--ink); font-family: inherit; font-size: .92rem;
+      }
+      .theme-opt:hover { background: var(--panel-2); }
+      .theme-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .theme-opt .tsw {
+        width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line);
+        flex: none; box-shadow: inset 0 0 0 2px var(--panel);
+      }
+      .theme-opt .tname { font-weight: 600; white-space: nowrap; flex: 1 1 auto; text-align: right; }
+      .theme-opt[aria-pressed="true"] { background: var(--panel-2); }
+      .theme-opt[aria-pressed="true"] .tname::before { content: "current • "; color: var(--accent); font-weight: 400; font-size: .76rem; }
       .search-wrap { position: relative; flex: 1 1 auto; max-width: 560px; margin-inline: auto; }
       .search-wrap svg {
         position: absolute; left: 0.6rem; top: 50%; transform: translateY(-50%);
@@ -699,6 +781,11 @@
         font-size: 0.76rem; background: var(--panel-2); border: 1px solid var(--line-soft);
         border-radius: 999px; padding: 0.1rem 0.5rem; color: var(--ink-2);
       }
+      /* Five longest entries: double the breathing room between
+         cards (1.4rem top and bottom, so 2.8rem between cards).
+         Scoped to the longest-entries cards only — search-result
+         cards keep the standard spacing. */
+      .result-card.longest-card { margin: 1.4rem 0; }
       .no-results { color: var(--muted); padding: 2rem 0; text-align: center; }
 
       /* ---------- Lightbox ---------- */
@@ -986,7 +1073,12 @@
       /* Extra air around the on-demand build button. While the
          clouds build, the load screen's spinner and a "Building…"
          label sit to the right of the button. */
-      .wc-build-wrap { margin: 1.9rem 0 2.4rem; display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
+      .wc-build-wrap { margin: 1.9rem 0 2.4rem; display: flex; align-items: center; justify-content: center; gap: 0.85rem; flex-wrap: wrap; }
+      /* The build button is centered and 20% wider than its
+         natural width (the extra horizontal padding adds about
+         20% to the label's width at the default font size), for
+         a larger target area. */
+      .wc-build-btn { padding: 0.45rem 2.1rem; }
       .wc-build-status { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ink-2); font-size: 0.92rem; }
       /* One-line legend under each cloud: a red dot and what red
          means there (the top 5). Size alone carries the rest. */
@@ -1231,11 +1323,17 @@
             </button>
           </div>
           <span class="topbar-sep" aria-hidden="true"></span>
-          <span class="theme-dots" role="group" aria-label="Color theme">
-            <button class="theme-dot active" type="button" data-set-theme="red" aria-label="Red theme" aria-pressed="true" title="Red theme"></button>
-            <button class="theme-dot" type="button" data-set-theme="blue" aria-label="Blue theme" aria-pressed="false" title="Blue theme"></button>
-            <button class="theme-dot" type="button" data-set-theme="emerald" aria-label="Emerald theme" aria-pressed="false" title="Emerald theme"></button>
-          </span>
+          <div class="theme-menu">
+            <button class="theme-current" id="themeBtn" style="background:#c0273d" aria-haspopup="true" aria-expanded="false" title="Theme: Red — change theme" aria-label="Color theme: Red. Change theme"></button>
+            <div class="theme-pop" id="themePop" role="group" aria-label="Choose a color theme" hidden>
+              <button class="theme-opt" data-set-theme="emerald" aria-pressed="false"><span class="tname">Emerald</span><span class="tsw" style="background:#1f9d74"></span></button>
+              <button class="theme-opt" data-set-theme="blue" aria-pressed="false"><span class="tname">Blue</span><span class="tsw" style="background:#2f66c4"></span></button>
+              <button class="theme-opt" data-set-theme="gold" aria-pressed="false"><span class="tname">Gold</span><span class="tsw" style="background:#e8a33d"></span></button>
+              <button class="theme-opt" data-set-theme="graphite" aria-pressed="false"><span class="tname">Graphite</span><span class="tsw" style="background:#7d8ca3"></span></button>
+              <button class="theme-opt" data-set-theme="plum" aria-pressed="false"><span class="tname">Plum</span><span class="tsw" style="background:#8b5fd6"></span></button>
+              <button class="theme-opt" data-set-theme="red" aria-pressed="true"><span class="tname">Red</span><span class="tsw" style="background:#c0273d"></span></button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -2767,6 +2865,7 @@
       wordData: null,      // word counts, computed on demand
       wordDataKey: "",     // journal fingerprint wordData was built from
       wordsView: "everyday", // Words card: "everyday" | "books"
+      wpeMode: "all",      // Words per entry: "all" | "full" (full = entries over 10 words)
       cloudStyle: "classic", // Word clouds: "classic" | "clean"
       cloudYear: null,     // year for the year-based clouds
       cloudTag: null,      // tag for the distinctive-by-tag cloud
@@ -3476,7 +3575,7 @@
       var perDayCounts = new Map(); // entries that day -> number of such days
       state.days.forEach(function (d) {
         var y = d.iso.slice(0, 4);
-        if (!byYear.has(y)) byYear.set(y, { year: y, days: 0, entries: 0, words: 0, photos: 0 });
+        if (!byYear.has(y)) byYear.set(y, { year: y, days: 0, entries: 0, words: 0, photos: 0, fullEntries: 0, fullWords: 0 });
         var rec = byYear.get(y);
         rec.days++;
         var mRec = byMonth[+d.iso.slice(5, 7) - 1];
@@ -3489,6 +3588,9 @@
           var w = entryWordCount(e);
           rec.words += w;
           mRec.words += w;
+          /* Full entries (over 10 words) feed the Words per entry
+             toggle: the yearly average among full entries only. */
+          if (w > 10) { rec.fullEntries++; rec.fullWords += w; }
           e.media.forEach(function (name) { if (lookupFile(name)) { rec.photos++; mRec.photos++; } });
           /* Keep the five longest entries, longest first. */
           if (w > 0 && (longestList.length < 5 || w > longestList[longestList.length - 1].words)) {
@@ -3701,13 +3803,26 @@
         distBox.appendChild(buildValueBars(distItems, distAria));
         mainInner.appendChild(distBox);
 
-        /* Words per entry over time: average entry length by year. */
+        /* Words per entry over time: average entry length by year.
+           Toggle between all entries and full entries (over 10
+           words) — the full view leaves out one- and two-word
+           stubs, so the average tracks real writing. */
         mainInner.appendChild(el("h3", "view-h3", "Words per entry"));
+        var wpeControls = el("div", "stats-controls");
+        wpeControls.appendChild(segmentedGroup("Words per entry", [["all", "All entries"], ["full", "Full entries"]], statsState.wpeMode, function (k) {
+          statsState.wpeMode = k;
+          renderStats(true);
+        }));
+        mainInner.appendChild(wpeControls);
+        mainInner.appendChild(el("p", "stats-chart-note", "Full entries = more than 10 words."));
+        var wpeFull = statsState.wpeMode === "full";
         var wpeItems = rows.slice().reverse().map(function (r) {
-          var avg = r.entries ? r.words / r.entries : 0;
+          var avg = wpeFull
+            ? (r.fullEntries ? r.fullWords / r.fullEntries : 0)
+            : (r.entries ? r.words / r.entries : 0);
           return { label: r.year, value: Math.round(avg * 10) / 10, valueLabel: fmtChartVal(avg, true) };
         });
-        var wpeAria = "Average words per entry by year: " + wpeItems.map(function (it) { return it.label + ", " + it.valueLabel; }).join("; ");
+        var wpeAria = "Average words per entry by year" + (wpeFull ? " (full entries)" : "") + ": " + wpeItems.map(function (it) { return it.label + ", " + it.valueLabel; }).join("; ");
         var wpeBox = el("div", "stats-chart-box");
         wpeBox.appendChild(buildValueLine(wpeItems, wpeAria));
         wpeBox.appendChild(el("p", "stats-chart-note", "Average entry length each year — whether entries have grown longer or shorter across the journal."));
@@ -4161,12 +4276,12 @@
         if (!statsState.wordData) {
           mainInner.appendChild(el("p", "stats-chart-note",
             "The journal's vocabulary, sliced seven ways — most-used words overall, the words that define a year, a tag, a person, or a decade, the longest words of a year, and the words rising and fading across the decades. Common words are filtered out, and every word is clickable to search for it. The count runs over the whole journal, so it is built on demand."));
-          var buildBtn = el("button", "btn primary");
+          var buildBtn = el("button", "btn primary wc-build-btn");
           buildBtn.type = "button";
           var buildIcon = document.createElement("span");
           buildIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
           buildBtn.appendChild(buildIcon.firstChild);
-          buildBtn.appendChild(document.createTextNode("Build the word clouds"));
+          buildBtn.appendChild(document.createTextNode("Build all word clouds..."));
           /* While the counts run, the load screen's spinner and a
              "Building…" label show to the right of the button. The
              count itself is deferred a beat so the spinner paints
@@ -4383,7 +4498,7 @@
         if (longestList.length) {
           mainInner.appendChild(el("h3", "view-h3", "Five longest entries"));
           longestList.forEach(function (L, li) {
-            var card = el("button", "result-card");
+            var card = el("button", "result-card longest-card");
             card.type = "button";
             var whenLine = el("div", "rc-when", dayLabel(L.day.iso) + " · " + L.entry.timeLabel + " · " + fmt(L.words) + " words");
             /* The list is longest-first, so the first card is the
@@ -4545,23 +4660,44 @@
       }
       $("#btn-home-icon").addEventListener("click", goToStartPage);
 
-      /* Theme toggle: red (the default; dark gray + red accent),
-         blue (follows the system light/dark setting), or emerald
-         (always dark; deep green + emerald accent).
-         In-memory only. */
-      var themeDots = Array.prototype.slice.call(document.querySelectorAll(".theme-dot"));
+      /* Theme picker: one circle in the topbar, dropdown of the
+         themes — the Habit Tracker / Money Tracker pattern.
+         Red is the default (dark gray + red accent); blue follows
+         the system light/dark setting; emerald, gold, graphite,
+         and plum are always their own look. In-memory only. */
+      var THEMES = {
+        emerald: { name: "Emerald", color: "#1f9d74" },
+        blue: { name: "Blue", color: "#2f66c4" },
+        gold: { name: "Gold", color: "#e8a33d" },
+        graphite: { name: "Graphite", color: "#7d8ca3" },
+        plum: { name: "Plum", color: "#8b5fd6" },
+        red: { name: "Red", color: "#c0273d" }
+      };
+      var themeBtn = document.getElementById("themeBtn");
+      var themePop = document.getElementById("themePop");
+      var themeOpts = themePop.querySelectorAll("[data-set-theme]");
+      function curTheme() { return document.documentElement.getAttribute("data-theme") || "blue"; }
       function setTheme(name) {
         if (name === "blue") document.documentElement.removeAttribute("data-theme");
         else document.documentElement.setAttribute("data-theme", name);
-        themeDots.forEach(function (d) {
-          var on = d.getAttribute("data-set-theme") === name;
-          d.classList.toggle("active", on);
-          d.setAttribute("aria-pressed", String(on));
-        });
+        syncTheme();
       }
-      themeDots.forEach(function (d) {
-        d.addEventListener("click", function () { setTheme(d.getAttribute("data-set-theme")); });
+      function syncTheme() {
+        var t = THEMES[curTheme()];
+        themeBtn.style.background = t.color;
+        themeBtn.title = "Theme: " + t.name + " — change theme";
+        themeBtn.setAttribute("aria-label", "Color theme: " + t.name + ". Change theme");
+        themeOpts.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set-theme") === curTheme())); });
+      }
+      function openThemePop() { themePop.hidden = false; themeBtn.setAttribute("aria-expanded", "true"); }
+      function closeThemePop() { themePop.hidden = true; themeBtn.setAttribute("aria-expanded", "false"); }
+      themeBtn.addEventListener("click", function (e) { e.stopPropagation(); if (themePop.hidden) openThemePop(); else closeThemePop(); });
+      themeOpts.forEach(function (b) {
+        b.addEventListener("click", function () { setTheme(b.getAttribute("data-set-theme")); closeThemePop(); themeBtn.focus(); });
       });
+      document.addEventListener("click", function (e) { if (!themePop.hidden && !themePop.contains(e.target)) closeThemePop(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !themePop.hidden) { closeThemePop(); themeBtn.focus(); } });
+      syncTheme();
 
       /* Content width: Comfortable (the 1011px column) or Wide
          (90% of the main area, capped at 1440px). In-memory only,
