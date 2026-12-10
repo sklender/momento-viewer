@@ -1,6 +1,6 @@
 # Momento Viewer
 
-A free, local, single-file HTML viewer for exports from Momento, the journaling app for iPhone. Read your journal in a browser — no install, no account, nothing uploaded.
+A free, local, single-file HTML viewer for the iPhone Momento journal exports. Read your journal in a browser — no install, no account, nothing uploaded.
 
 ## Why I built this
 
@@ -16,7 +16,7 @@ Download `momento-viewer.html` from the [latest release](releases/latest) — or
 2. Download `momento-viewer.html` from the latest release above.
 3. Double-click it to open in any modern browser (Safari, Chrome, Edge, Firefox).
 4. Click **Choose .zip file…** or drag the `.zip` onto the page.
-5. Browse. Or open the built-in sample journal first — three invented days from March 2026 — to see how it works.
+5. Browse.
 
 ## What it does
 
@@ -24,15 +24,15 @@ Download `momento-viewer.html` from the [latest release](releases/latest) — or
 - Full-text search with highlighted snippets, click through to the day
 - Calendar, and filters by tag, person, and place — your journal's own most-used tags lead
 - On This Day, a random-day Surprise Me, and a photo gallery grouped by year
-- Stats: a plain-English summary of the journal ("the journal, in other words"), charts by year, month, and time of day, streaks and gaps, a year-by-year table, and word clouds
+- Stats: a plain-English summary of the journal ("the journal, in other words"), charts by year, month, and time of day, streaks and gaps, a year-by-year table, and word clouds. The Words per entry chart has an All entries / Full entries toggle (Full entries = more than 10 words), so one- and two-word stubs don't drag the average down.
 - Print a day, a set of results, or the whole journal
-- Two dark themes (red and blue), font size controls, and a comfortable/widescreen reading width
+- Six color themes (red, blue, emerald, gold, graphite, plum) in a dropdown, font size controls, and a comfortable/widescreen reading width
 
 I tested it on my full library — 7,000+ days, 15,000+ entries, 5,000+ photos, about 3.1 million words — and it handles it fine.
 
 ## Privacy
 
-Everything runs locally in your browser — your journal is held in memory only, never uploaded anywhere, and the file makes zero network requests. There is no account, no analytics, no tracking. It ships empty: no journal included except the small invented sample.
+Everything runs locally in your browser — your journal is held in memory only, never uploaded anywhere, and the file makes zero network requests. There is no account, no analytics, no tracking. It ships empty: no journal included.
 
 ## What it doesn't do
 
@@ -48,7 +48,7 @@ The text of 20+ years is only about 25 MB — photos decide the size. A `.zip` u
 
 ![Load screen](screenshots/upload.png)
 
-_Load screen: drop in the export Momento makes, or open the built-in sample journal._
+_Load screen: drop in the export Momento makes._
 
 ![Day view](screenshots/day.png)
 
