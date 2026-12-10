@@ -958,7 +958,7 @@
         border: 1px solid var(--line); background: var(--panel);
         border-radius: var(--radius); padding: 1.1rem 1rem 0.95rem; margin-top: 0.7rem;
       }
-      .stats-bars { display: flex; gap: clamp(0.5rem, 3vw, 1.6rem); }
+      .stats-bars { display: flex; align-items: flex-end; gap: clamp(0.5rem, 3vw, 1.6rem); }
       .stats-bar-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
       .stats-bar-value { font-weight: 650; font-variant-numeric: tabular-nums; font-size: 0.95rem; margin-bottom: 0.45rem; text-align: center; }
       /* 16px gold crown marking a peak value in Stats. The fill
@@ -967,7 +967,6 @@
       .crown-sm path { fill: var(--gold); }
       .crown-r { margin-left: 0.35rem; }
       .stats-bar-crown { display: flex; justify-content: center; margin-bottom: 0.2rem; }
-      .streak-headline .crown-sm { margin-right: 0.4rem; }
       .stats-bar-area {
         height: 168px; width: 100%; display: flex; align-items: flex-end; justify-content: center;
         border-bottom: 1px solid var(--line);
@@ -2942,9 +2941,9 @@
            winner reads the same way in every bar chart. */
         var isPeak = maxV > 0 && it.value === maxV;
         var col = el("div", "stats-bar-col" + (it.isSel ? " selected" : ""));
-        /* Only where the caller asks (the Compare years chart):
-           the peak bar also gets the gold crown, floating
-           centered above its value. */
+        /* Only where the caller asks (the Compare years and
+           Time of day charts): the peak bar also gets the gold
+           crown, floating centered above its value. */
         if (crownPeak && isPeak) {
           var crownWrap = el("div", "stats-bar-crown");
           crownWrap.appendChild(crownSvg());
@@ -2962,9 +2961,13 @@
       });
       return wrap;
     }
-    function buildValueLine(items, ariaLabel) {
+    function buildValueLine(items, ariaLabel, crownPeak) {
       var NS = "http://www.w3.org/2000/svg";
-      var W = 960, H = 252, padL = 42, padR = 42, padT = 34, padB = 54;
+      /* With crownPeak the chart gains 22 units of top headroom
+         (padT 56, H 274) so the crown above the peak label never
+         clips; the plot area stays 164 units tall, so the line
+         itself is unchanged. */
+      var W = 960, H = crownPeak ? 274 : 252, padL = 42, padR = 42, padT = crownPeak ? 56 : 34, padB = 54;
       var maxV = Math.max.apply(null, items.map(function (it) { return it.value; }).concat([1]));
       var wrap = el("div", "stats-svg-wrap");
       var svg = document.createElementNS(NS, "svg");
@@ -3004,6 +3007,19 @@
         c.style.stroke = it.isSel ? "var(--accent)" : "var(--muted)";
         c.setAttribute("stroke-width", "2");
         svg.appendChild(c);
+        /* Where the caller asks (the Words per entry chart): the
+           peak point also gets the gold crown — the same 3-point
+           crown as crownSvg() — centered above its value label.
+           Ties each get a crown. */
+        if (crownPeak && it.value === maxV) {
+          var crown = document.createElementNS(NS, "g");
+          crown.setAttribute("transform", "translate(" + (sx(i) - 8) + "," + (sy(it.value) - 44) + ") scale(0.6667)");
+          var cp = document.createElementNS(NS, "path");
+          cp.setAttribute("d", "M3.5 8.3L7.8 12L11.9 5.5l4.2 6.5l4.2-3.7L18.4 18.1H5.4Z");
+          cp.style.fill = "var(--gold)";
+          crown.appendChild(cp);
+          svg.appendChild(crown);
+        }
         var showLabel = i % labelEvery === 0 || it.isSel || i === items.length - 1;
         if (!showLabel) return;
         svg.appendChild(svgText(sx(i), sy(it.value) - 12, 15, "var(--ink)", "650",
@@ -3139,8 +3155,14 @@
         row.addEventListener("click", opts.onClick);
       }
       var top = el("span", "hbar-top");
-      top.appendChild(el("span", "hbar-label", opts.label));
-      top.appendChild(el("span", "hbar-value", opts.valueLabel));
+      var labelEl = el("span", "hbar-label", opts.label);
+      /* The peak row carries the small gold crown right of its
+         name (crown-r adds the left margin). Ties each get one.
+         The value span is untouched, so it stays right-aligned. */
+      if (opts.crown) labelEl.appendChild(crownSvg("crown-r"));
+      top.appendChild(labelEl);
+      var valueEl = el("span", "hbar-value", opts.valueLabel);
+      top.appendChild(valueEl);
       row.appendChild(top);
       if (opts.meta) row.appendChild(el("span", "hbar-meta", opts.meta));
       var track = el("span", "hbar-track");
@@ -3784,7 +3806,7 @@
         var todItems = hourCounts.map(function (n, h) { return { label: hourLabel(h), value: n }; });
         var todAria = "Entries by hour of day: " + todItems.map(function (it) { return it.label + ", " + fmt(it.value); }).join("; ");
         var todBox = el("div", "stats-chart-box");
-        todBox.appendChild(statsState.todChartType === "line" ? buildValueLine(todItems, todAria) : buildValueBars(todItems, todAria));
+        todBox.appendChild(statsState.todChartType === "line" ? buildValueLine(todItems, todAria) : buildValueBars(todItems, todAria, true));
         mainInner.appendChild(todBox);
 
         /* Entries per day: how many days hold 1 entry, 2, 3, 4, 5+. */
@@ -3824,7 +3846,7 @@
         });
         var wpeAria = "Average words per entry by year" + (wpeFull ? " (full entries)" : "") + ": " + wpeItems.map(function (it) { return it.label + ", " + it.valueLabel; }).join("; ");
         var wpeBox = el("div", "stats-chart-box");
-        wpeBox.appendChild(buildValueLine(wpeItems, wpeAria));
+        wpeBox.appendChild(buildValueLine(wpeItems, wpeAria, true));
         wpeBox.appendChild(el("p", "stats-chart-note", "Average entry length each year — whether entries have grown longer or shorter across the journal."));
         mainInner.appendChild(wpeBox);
 
@@ -3886,6 +3908,7 @@
               valueLabel: spanLabel(t.spanDays),
               meta: shortDayLabel(t.first) + " – " + shortDayLabel(t.last) + " · peak " + t.peakYear + " · " + fmt(t.count) + " entries",
               frac: t.spanDays / maxSpan,
+              crown: t.spanDays === maxSpan,
               accent: i === 0,
               onClick: function () { setFilter("tag", t.name); }
             }));
@@ -3908,6 +3931,7 @@
               valueLabel: fmt(p.count) + (p.count === 1 ? " entry" : " entries"),
               meta: shortDayLabel(p.first) + " first appearance · " + shortDayLabel(p.last) + " last appearance",
               frac: p.count / maxPeople,
+              crown: p.count === maxPeople,
               accent: i === 0,
               onClick: function () { setFilter("person", p.name); }
             }));
@@ -3924,7 +3948,6 @@
         if (longestStreak) {
           var streakHeadline = el("p", "streak-headline",
             fmt(longestStreak.days) + " days · " + shortDayLabel(longestStreak.start) + " – " + shortDayLabel(longestStreak.end));
-          streakHeadline.insertBefore(crownSvg(), streakHeadline.firstChild);
           streakCol.appendChild(streakHeadline);
           if (currentStreak) {
             streakCol.appendChild(el("p", "streak-sub",
@@ -3940,6 +3963,7 @@
               label: shortDayLabel(r.start) + " – " + shortDayLabel(r.end),
               valueLabel: fmt(r.days) + (r.days === 1 ? " day" : " days"),
               frac: r.days / maxStreak,
+              crown: r.days === maxStreak,
               accent: i === 0,
               onClick: function () { goToDayEntry(r.start, null); }
             }));
@@ -3958,6 +3982,7 @@
               valueLabel: fmt(g.days) + (g.days === 1 ? " day" : " days"),
               meta: "last entry " + shortDayLabel(g.from) + " · next entry " + shortDayLabel(g.to),
               frac: g.days / maxGap,
+              crown: g.days === maxGap,
               accent: i === 0,
               onClick: function () { goToDayEntry(g.to, null); }
             }));
