@@ -776,6 +776,10 @@
       .result-card:hover { border-color: var(--muted); }
       .result-card .rc-when { font-size: 0.84rem; color: var(--muted); font-weight: 600; margin-bottom: 0.3rem; }
       .result-card .rc-text { font-family: var(--entry-font); font-size: var(--entry-size); line-height: 1.55; }
+      .result-card .rc-text p { margin: 0 0 0.75rem; }
+      .result-card .rc-text ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
+      .result-card .rc-text li { margin: 0.2rem 0; }
+      .result-card .rc-text > :last-child { margin-bottom: 0; }
       .result-card .rc-tags { margin-top: 0.45rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
       .result-card .rc-tags span {
         font-size: 0.76rem; background: var(--panel-2); border: 1px solid var(--line-soft);
@@ -2519,6 +2523,75 @@
       return texts.join(" ");
     }
 
+    /* Results-card preview (tag/person/place filters only): the
+       first PREVIEW_WORDS words of the entry, rendered with the same
+       structure buildEntry uses — paragraphs and bullet lists in
+       order. When the entry is longer, "\u2026" is appended after the
+       final word shown. Search results keep the match-centered
+       window in snippetFor. */
+    var PREVIEW_WORDS = 100;
+    function buildPreview(e) {
+      var frag = document.createDocumentFragment();
+      var remaining = PREVIEW_WORDS;
+      var truncated = entryWordCount(e) > PREVIEW_WORDS;
+      var done = false;
+      e.blocks.forEach(function (blk) {
+        if (done) return;
+        if (blk.k === "ul") {
+          var ul = el("ul");
+          blk.items.forEach(function (b) {
+            if (done) return;
+            var words = b.trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return;
+            var li = el("li");
+            if (words.length <= remaining) {
+              li.textContent = b.trim();
+              remaining -= words.length;
+            } else {
+              li.textContent = words.slice(0, remaining).join(" ");
+              remaining = 0;
+              done = true;
+            }
+            ul.appendChild(li);
+          });
+          if (ul.childNodes.length) frag.appendChild(ul);
+        } else {
+          var words = blk.text.trim().split(/\s+/).filter(Boolean);
+          if (!words.length) return;
+          var par = el("p");
+          if (words.length <= remaining) {
+            par.textContent = blk.text.trim();
+            remaining -= words.length;
+          } else {
+            par.textContent = words.slice(0, remaining).join(" ");
+            remaining = 0;
+            done = true;
+          }
+          frag.appendChild(par);
+        }
+      });
+      if (truncated) {
+        /* Append "\u2026" after the final word shown — inside the last
+           paragraph, or the last list item when the cut falls in a list. */
+        var last = frag.lastChild;
+        if (last) {
+          var target = last;
+          if (last.tagName === "UL" && last.lastChild) target = last.lastChild;
+          target.appendChild(document.createTextNode("\u2026"));
+        }
+      }
+      return frag;
+    }
+    /* Filtered (terms=null) preview path. Preserves snippetFor's
+       "Photo entry" fallback for entries with no text but media. */
+    function appendPreview(node, e) {
+      if (!entryWordCount(e)) {
+        node.textContent = e.media.length ? "Photo entry" : "";
+        return;
+      }
+      node.appendChild(buildPreview(e));
+    }
+
     function renderResults() {
       revokeViewUrls();
       state.view = "results";
@@ -2565,7 +2638,8 @@
         card.type = "button";
         card.appendChild(el("div", "rc-when", dayLabel(r.day.iso) + " · " + r.entry.timeLabel));
         var txt = el("div", "rc-text");
-        appendHighlighted(txt, snippetFor(r.entry, terms), terms);
+        if (terms) appendHighlighted(txt, snippetFor(r.entry, terms), terms);
+        else appendPreview(txt, r.entry);
         card.appendChild(txt);
         var chips = [];
         r.entry.tags.forEach(function (t) { chips.push("#" + t); });
