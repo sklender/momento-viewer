@@ -1340,7 +1340,7 @@
             </div>
           </div>
           <!-- Upload button: Font Awesome Free 7.3.1 solid upload (CC BY 4.0), inlined — no FA library loaded. -->
-          <button class="capsule-btn" id="btn-upload" type="button" aria-label="Upload new zip file" title="Upload new zip file">
+          <button class="capsule-btn" id="btn-upload" type="button" aria-label="Upload Momento zip file" title="Upload Momento zip file">
             <svg viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M256 109.3L256 320c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-210.7-41.4 41.4c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l96-96c12.5-12.5 32.8-12.5 45.3 0l96 96c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L256 109.3zM224 400c44.2 0 80-35.8 80-80l80 0c35.3 0 64 28.7 64 64l0 32c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64l0-32c0-35.3 28.7-64 64-64l80 0c0 44.2 35.8 80 80 80zm144 24a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>
           </button>
           <span class="topbar-sep" aria-hidden="true"></span>
@@ -1592,8 +1592,24 @@
     var DAY_RE = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/;
     var TIME_RE = /^(\d{1,2}):(\d{2})[\s\u202F\u00A0]*([AP]M)$/i;
 
+    /* Entry text can carry invisible characters from years of writing
+       and pasting through different apps: ligature glyphs (ﬀ, ﬁ, ﬂ),
+       soft hyphens, zero-width joiners. Left in place they break text
+       search (plain spelling won't match) and fragment word counts.
+       Normalize once at parse so display, search, highlight, and
+       filters all see the same clean text. Targeted replacement only —
+       accents and other characters are preserved as written. */
+    var LIGATURES = {
+      "\uFB00": "ff", "\uFB01": "fi", "\uFB02": "fl",
+      "\uFB03": "ffi", "\uFB04": "ffl", "\uFB05": "st", "\uFB06": "st"
+    };
+    function normalizeText(s) {
+      return s.replace(/[\uFB00-\uFB06]/g, function (c) { return LIGATURES[c]; })
+              .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, "");
+    }
+
     function parseExportText(text) {
-      var clean = text.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "");
+      var clean = normalizeText(text).replace(/\r\n?/g, "\n");
       var lines = clean.split("\n");
       var daysByIso = {};
       var curDay = null, curEntry = null;
@@ -2536,7 +2552,7 @@
 
     /* ---- Search & filters ---- */
     function queryTerms() {
-      return state.query.toLowerCase().split(/\s+/).filter(Boolean);
+      return normalizeText(state.query).toLowerCase().split(/\s+/).filter(Boolean);
     }
     function entryMatches(day, e) {
       if (state.filter) {
@@ -3345,7 +3361,13 @@
         var isRecent = +y > midYear;
         var eraMap = isRecent ? recentWords : earlyWords;
         e.paragraphs.concat(e.bullets).forEach(function (t) {
-          var toks = t.toLowerCase().match(/[a-z][a-z'’-]*/g);
+          /* Normalize first: NFKD decomposes ligatures (ﬀ->ff, ﬁ->fi);
+             strip soft hyphens and zero-width chars. Otherwise any
+             such character inside a word acts as a boundary and the
+             fragments (clif/fha/nger) pollute the counts. */
+          var toks = t.normalize("NFKD")
+            .replace(/[\u00AD\u0300-\u036F\u200B-\u200D\uFEFF]/g, "")
+            .toLowerCase().match(/[a-z][a-z'’-]*/g);
           if (!toks) return;
           toks.forEach(function (tok) {
             var w = tok.replace(/’/g, "'").replace(/'s$/, "").replace(/^[-']+|[-']+$/g, "");
