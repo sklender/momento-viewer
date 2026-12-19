@@ -238,6 +238,31 @@
         --glow-fade: rgba(166, 120, 232, 0.09);
         --shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
       }
+      /* Orange theme: always dark, neutral charcoal + orange accent,
+         applied via data-theme="orange" on <html>. Colors match
+         the Habit Tracker / Money Tracker / Travel Tracker
+         dashboards' Orange theme. Variables whose value matches
+         the base theme (--mark, --mark-ink) are not repeated here. */
+      :root[data-theme="orange"] {
+        color-scheme: dark;
+        --bg: #0e0e11;
+        --panel: #17171c;
+        --panel-2: #1f1f24;
+        --ink: #f4f4f5;
+        --ink-2: #d4d4d8;
+        --muted: #a1a1aa;
+        --line: #2e2e35;
+        --line-soft: #232329;
+        --accent: #ff9933;
+        --accent-ink: #140a00;
+        --accent-soft: #662b00;
+        --gold: #facc15;
+        --photo: #82c2ff;
+        --danger: #f09685;
+        --glow: rgba(255, 153, 51, 0.26);
+        --glow-fade: rgba(255, 153, 51, 0.09);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+      }
       * { box-sizing: border-box; }
       html, body { height: 100%; }
       body {
@@ -1318,7 +1343,7 @@
         </button>
         <div class="search-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-          <input id="search-input" type="search" placeholder="Search entries, tags, people, places&hellip;" autocomplete="off" aria-label="Search the journal" />
+          <input id="search-input" type="search" placeholder="Search entries, tags, people, places&hellip;" title="Quotes make an exact phrase; -word or NOT word excludes it" autocomplete="off" aria-label="Search the journal" />
           <button id="search-clear" class="hidden" type="button" aria-label="Clear search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -1369,10 +1394,11 @@
           <div class="theme-menu">
             <button class="theme-current" id="themeBtn" style="background:#c0273d" aria-haspopup="true" aria-expanded="false" title="Theme: Red — change theme" aria-label="Color theme: Red. Change theme"></button>
             <div class="theme-pop" id="themePop" role="group" aria-label="Choose a color theme" hidden>
-              <button class="theme-opt" data-set-theme="emerald" aria-pressed="false"><span class="tname">Emerald</span><span class="tsw" style="background:#1f9d74"></span></button>
               <button class="theme-opt" data-set-theme="blue" aria-pressed="false"><span class="tname">Blue</span><span class="tsw" style="background:#2f66c4"></span></button>
+              <button class="theme-opt" data-set-theme="emerald" aria-pressed="false"><span class="tname">Emerald</span><span class="tsw" style="background:#1f9d74"></span></button>
               <button class="theme-opt" data-set-theme="gold" aria-pressed="false"><span class="tname">Gold</span><span class="tsw" style="background:#e8a33d"></span></button>
               <button class="theme-opt" data-set-theme="graphite" aria-pressed="false"><span class="tname">Graphite</span><span class="tsw" style="background:#7d8ca3"></span></button>
+              <button class="theme-opt" data-set-theme="orange" aria-pressed="false"><span class="tname">Orange</span><span class="tsw" style="background:#ff9933"></span></button>
               <button class="theme-opt" data-set-theme="plum" aria-pressed="false"><span class="tname">Plum</span><span class="tsw" style="background:#8b5fd6"></span></button>
               <button class="theme-opt" data-set-theme="red" aria-pressed="true"><span class="tname">Red</span><span class="tsw" style="background:#c0273d"></span></button>
             </div>
@@ -2661,9 +2687,55 @@
     }
 
     /* ---- Search & filters ---- */
-    function queryTerms() {
-      return normalizeText(state.query).toLowerCase().split(/\s+/).filter(Boolean);
+    /* Search query parser — the same semantics as Momento
+       Journal (ported Dec 19, 2026): whitespace terms use
+       implicit AND, "quoted spans" are exact phrases, and
+       -term / NOT term exclude. A trailing NOT is a literal
+       term; a stray dash is ignored. Needles are lowercased;
+       the haystack (entrySearchText) is lowercased too. */
+    function parseQuery() {
+      var s = normalizeText(state.query).toLowerCase();
+      var phrases = [], terms = [], excluded = [];
+      var i = 0, negate = false, notPending = false;
+      while (i < s.length) {
+        while (i < s.length && /\s/.test(s[i])) i++;
+        if (i >= s.length) break;
+        if (s[i] === "-") {
+          var j = i + 1;
+          if (j < s.length && !/\s/.test(s[j])) { negate = true; i = j; }
+          else { i = j; continue; }
+        }
+        if (s[i] === '"') {
+          var start = i + 1, k = start;
+          while (k < s.length && s[k] !== '"') k++;
+          var phrase = s.slice(start, k).trim();
+          if (phrase) {
+            if (negate || notPending) excluded.push(phrase); else phrases.push(phrase);
+          }
+          negate = false; notPending = false;
+          i = k < s.length ? k + 1 : k;
+        } else {
+          var m = i;
+          while (m < s.length && !/\s/.test(s[m])) m++;
+          var tok = s.slice(i, m);
+          if (tok === "not" && !negate) {
+            notPending = true;
+          } else if (tok) {
+            if (negate || notPending) excluded.push(tok); else terms.push(tok);
+            notPending = false;
+          }
+          negate = false;
+          i = m;
+        }
+      }
+      if (notPending) terms.push("not");
+      return {
+        phrases: phrases, terms: terms, excluded: excluded,
+        positives: phrases.concat(terms),
+        isEmpty: !phrases.length && !terms.length && !excluded.length
+      };
     }
+    function queryTerms() { return parseQuery().positives; }
     function entryMatches(day, e) {
       if (state.filter) {
         var f = state.filter;
@@ -2671,10 +2743,16 @@
         if (f.type === "person") return e.withList.indexOf(f.value) >= 0;
         if (f.type === "place") return e.atList.some(function (a) { return a.name === f.value; });
       }
-      var terms = queryTerms();
-      if (!terms.length) return false;
+      var q = parseQuery();
+      if (q.isEmpty) return false;
       var hay = entrySearchText(day, e);
-      return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+      for (var a = 0; a < q.positives.length; a++) {
+        if (hay.indexOf(q.positives[a]) < 0) return false;
+      }
+      for (var b = 0; b < q.excluded.length; b++) {
+        if (hay.indexOf(q.excluded[b]) >= 0) return false;
+      }
+      return true;
     }
     function computeResults() {
       var out = [];
@@ -4967,12 +5045,13 @@
          themes — the Habit Tracker / Money Tracker pattern.
          Red is the default (dark gray + red accent); blue follows
          the system light/dark setting; emerald, gold, graphite,
-         and plum are always their own look. In-memory only. */
+         orange, and plum are always their own look. In-memory only. */
       var THEMES = {
-        emerald: { name: "Emerald", color: "#1f9d74" },
         blue: { name: "Blue", color: "#2f66c4" },
+        emerald: { name: "Emerald", color: "#1f9d74" },
         gold: { name: "Gold", color: "#e8a33d" },
         graphite: { name: "Graphite", color: "#7d8ca3" },
+        orange: { name: "Orange", color: "#ff9933" },
         plum: { name: "Plum", color: "#8b5fd6" },
         red: { name: "Red", color: "#c0273d" }
       };
